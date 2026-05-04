@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TaksiMetre İzmir</title>
+<meta name="theme-color" content="#e6a800">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TaksiMetre">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.ico">
+<link rel="shortcut icon" href="icons/favicon.ico">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#f5f5f0}
+body{font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 8px;background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.logo{font-size:19px;font-weight:800;color:#e6a800}
+.logo em{color:#aaa;font-style:normal;font-size:12px;font-weight:400;margin-left:5px}
+.header-right{display:flex;align-items:center;gap:8px}
+#badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:1px;background:#FFD000;color:#000;transition:background .3s}
+#settings-btn{width:32px;height:32px;border:1.5px solid #e0e0e0;border-radius:8px;background:#fafafa;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;touch-action:manipulation;-webkit-tap-highlight-color:rgba(230,168,0,.2)}
+#tariff-bar{display:flex;background:#fafafa;border-bottom:1px solid #e0e0e0;flex-shrink:0}
+.tbtn{flex:1;padding:7px 4px;border:none;border-right:1px solid #e8e8e8;color:#aaa;font-size:11px;cursor:pointer;text-align:center;background:transparent;transition:all .2s;font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(230,168,0,.2)}
+.tbtn:last-child{border-right:none}
+.tbtn.active{color:#000;font-weight:700}
+.tbtn-sub{font-size:9px;margin-top:1px;opacity:.75;display:block}
+#mode-bar{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0;padding:8px 12px;gap:8px}
+.mode-btn{flex:1;padding:8px;border:1.5px solid #e0e0e0;border-radius:10px;background:#fafafa;color:#aaa;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;-webkit-tap-highlight-color:rgba(230,168,0,.2)}
+.mode-btn.active{background:#fffbe6;border-color:#e6a800;color:#b37d00;font-weight:600}
+#search-panel{background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0;padding:8px 12px;display:none;cursor:pointer}
+#search-panel.show{display:block}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:6px;position:relative}
+.srow:last-child{margin-bottom:0}
+.sicon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;font-family:monospace}
+.sicon-a{background:#FFD000;color:#000}
+.sicon-b{background:#ff3b30;color:#fff}
+.sinput{flex:1;padding:9px 12px;background:#f5f5f0;border:1.5px solid #e0e0e0;border-radius:10px;color:#1a1a1a;font-size:13px;font-family:inherit;outline:none;transition:border .2s}
+.sinput:focus{border-color:#e6a800;background:#fff}
+.sinput.b:focus{border-color:#ff3b30}
+.connector-line{width:2px;height:10px;background:#e0e0e0;margin-left:13px}
+.ac-drop{position:absolute;top:calc(100% + 4px);left:36px;right:0;background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none;max-height:220px;overflow-y:auto;cursor:pointer}
+.ac-drop.show{display:block}
+.ac-item{padding:10px 12px;font-size:12px;color:#333;cursor:pointer;border-bottom:1px solid #f0f0f0;display:flex;gap:8px;align-items:flex-start;-webkit-tap-highlight-color:rgba(230,168,0,.1)}
+.ac-item:last-child{border-bottom:none}
+.ac-item{cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
+.ac-item:active,.ac-item:hover{background:#fafafa}
+.ac-main{font-size:12px;color:#222;line-height:1.3}
+.ac-sub{font-size:10px;color:#aaa;margin-top:2px}
+.ac-info{padding:10px 12px;color:#bbb;font-size:12px;text-align:center}
+#map-hint{display:none;background:#fff;border-bottom:1px solid #e0e0e0;flex-shrink:0;padding:8px 14px;font-size:12px;color:#888;text-align:center}
+#map-hint.show{display:block}
+#map-wrap{flex:1;min-height:0;position:relative;overflow:hidden}
+#map{width:100%;height:100%;position:absolute;top:0;left:0;z-index:1}
+#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:500;display:none}
+#crosshair.show{display:block}
+.ch-outer{width:44px;height:44px;border:2.5px solid #e6a800;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);animation:pulse 1.5s ease-in-out infinite}
+.ch-dot{width:10px;height:10px;background:#e6a800;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.9}50%{transform:translate(-50%,-50%) scale(1.4);opacity:.4}}
+#confirm-btn{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:500;background:#e6a800;color:#000;font-weight:800;font-size:15px;padding:12px 32px;border-radius:50px;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(230,168,0,.4);display:none;letter-spacing:.5px;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.1)}
+#confirm-btn.show{display:block}
+#pan-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:500;background:rgba(255,255,255,.92);border:1px solid #e0e0e0;border-radius:20px;padding:6px 14px;font-size:11px;color:#888;display:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+#pan-hint.show{display:block}
+#result{background:#fff;border-top:2px solid #e0e0e0;padding:12px 14px 10px;flex-shrink:0;display:none;box-shadow:0 -2px 8px rgba(0,0,0,.06);z-index:10;position:relative}
+#result.show{display:block;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.res-row{display:flex;align-items:flex-end;justify-content:space-between}
+.stats{display:flex;gap:16px;margin-bottom:8px}
+.stat-lbl{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px;font-family:monospace}
+.stat-val{font-size:15px;color:#333;font-family:monospace;font-weight:600}
+.price-big{line-height:1;text-align:right}
+.price-cur{font-size:18px;vertical-align:super;opacity:.6}
+.price-num{font-size:44px;font-weight:800;font-family:monospace}
+.price-min-note{font-size:10px;color:#aaa;font-family:monospace;margin-top:2px;text-align:right;display:none}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:10px;padding:3px 9px;border-radius:20px;background:#f5f5f0;color:#888;border:1px solid #e0e0e0;font-family:monospace}
+#reset-btn{width:100%;margin-top:10px;padding:10px;background:#f5f5f0;border:1px solid #e0e0e0;border-radius:10px;color:#888;font-size:13px;cursor:pointer;font-family:inherit;transition:background .2s;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.1)}
+#reset-btn:active{background:#eee}
+#settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8000;display:none;align-items:flex-end}
+#settings-overlay.show{display:flex}
+#settings-sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;padding:0 0 32px;max-height:90dvh;overflow-y:auto;animation:sheetUp .28s ease}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:40px;height:4px;background:#ddd;border-radius:4px;margin:14px auto 0}
+.sheet-title{font-size:16px;font-weight:800;padding:16px 20px 4px;color:#1a1a1a}
+.sheet-section{padding:12px 20px 0}
+.sheet-label{font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;font-family:monospace}
+.field-row{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:#fafafa;border:1.5px solid #e0e0e0;border-radius:12px;margin-bottom:8px}
+.field-name{font-size:13px;color:#333;font-weight:600}
+.field-sub{font-size:11px;color:#aaa;margin-top:1px}
+.field-input{width:90px;text-align:right;border:none;background:transparent;font-size:18px;font-weight:800;font-family:monospace;color:#e6a800;outline:none}
+.field-unit{font-size:13px;color:#aaa;margin-left:2px}
+.sheet-save{margin:20px 20px 0;width:calc(100% - 40px);padding:14px;background:#e6a800;border:none;border-radius:14px;font-size:15px;font-weight:800;color:#000;cursor:pointer;font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.1)}
+.sheet-save:active{background:#d4970a}
+.divider{height:1px;background:#f0f0f0;margin:16px 0 0}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:#fafafa;border:1.5px solid #e0e0e0;border-radius:12px;margin-bottom:8px}
+.toggle-switch{width:44px;height:26px;background:#ccc;border-radius:13px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;touch-action:manipulation}
+.toggle-switch.on{background:#e6a800}
+.toggle-knob{width:20px;height:20px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle-switch.on .toggle-knob{left:21px}
+.leaflet-marker-icon{border:none!important;background:none!important}
+.mode-btn.loading{pointer-events:none;opacity:.7}
+.mode-btn.loading::after{content:'';display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:6px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.leaflet-control-zoom a{background:#fff!important;color:#333!important;border-color:#ddd!important}
+.leaflet-control-zoom a:hover{background:#f5f5f0!important}
+.leaflet-control-zoom{box-shadow:0 2px 8px rgba(0,0,0,.15)!important;border-radius:8px!important;overflow:hidden}
+#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.8);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;pointer-events:none;opacity:0;transition:opacity .3s ease,transform .3s ease;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#leaflet-error{position:fixed;inset:0;background:#f5f5f0;z-index:20000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#leaflet-error.show{display:flex}
+</style>
+</head>
+<body>
+
+<div id="leaflet-error">
+  <div style="font-size:48px;margin-bottom:16px">📡</div>
+  <h2 style="font-size:18px;margin-bottom:8px">İnternet Bağlantısı Gerekli</h2>
+  <p style="font-size:14px;color:#666;max-width:280px;line-height:1.5">
+    Harita kütüphanesi yüklenemedi. Lütfen internet bağlantınızı kontrol edip sayfayı yenileyin.
+  </p>
+  <button onclick="location.reload()" style="margin-top:20px;padding:12px 24px;background:#e6a800;border:none;border-radius:12px;font-weight:700;cursor:pointer">Yenile</button>
+</div>
+
+<header>
+  <div class="logo">🚖 TaksiMetre <em>İzmir</em></div>
+  <div class="header-right">
+    <div id="badge">GÜNDÜZ</div>
+    <button id="settings-btn" >⚙️</button>
+  </div>
+</header>
+
+<div id="tariff-bar">
+  <button class="tbtn active" data-t="gunduz">Gündüz<span class="tbtn-sub" id="sub-gunduz">₺34.5 açılış</span></button>
+  <button class="tbtn" data-t="gece">Gece<span class="tbtn-sub" id="sub-gece">₺34.5 açılış</span></button>
+  <button class="tbtn" data-t="havalimani">Havalimanı<span class="tbtn-sub" id="sub-havalimani">₺100 açılış</span></button>
+</div>
+
+<div id="mode-bar">
+  <button class="mode-btn active" id="btn-search">🔍 Adres Ara</button>
+  <button class="mode-btn" id="btn-map">📍 Haritadan Seç</button>
+  <button class="mode-btn" id="btn-gps">🎯 Konumum</button>
+</div>
+
+<div id="search-panel" class="show">
+  <div class="srow">
+    <div class="sicon sicon-a">A</div>
+    <input class="sinput" id="inp-a" placeholder="Kalkış — Alsancak, 2918. Sokak No:70 Karabağlar…"
+      autocomplete="off" autocorrect="off" spellcheck="false"
+      oninput="onSearch('a')" onfocus="onFocus('a')" onblur="onBlur('a')"/>
+    <div class="ac-drop" id="ac-a"></div>
+  </div>
+  <div class="connector-line"></div>
+  <div class="srow">
+    <div class="sicon sicon-b">B</div>
+    <input class="sinput b" id="inp-b" placeholder="Varış — Alsancak, Buca, Gaziemir…"
+      autocomplete="off" autocorrect="off" spellcheck="false"
+      oninput="onSearch('b')" onfocus="onFocus('b')" onblur="onBlur('b')"/>
+    <div class="ac-drop" id="ac-b"></div>
+  </div>
+</div>
+
+<div id="map-hint">
+  <span id="hint-text">🟡 Kalkış için haritayı kaydır → merkeze al → Onayla</span>
+</div>
+
+<div id="map-wrap">
+  <div id="map"></div>
+  <div id="crosshair">
+    <div style="position:relative;width:44px;height:44px">
+      <div class="ch-outer"></div>
+      <div class="ch-dot"></div>
+    </div>
+  </div>
+  <div id="pan-hint">📱 Haritayı kaydır → merkeze getir → Onayla</div>
+  <button id="confirm-btn">✓ ONAYLA</button>
+</div>
+
+<div id="result">
+  <div class="res-row">
+    <div>
+      <div class="stats">
+        <div><div class="stat-lbl">Mesafe</div><div class="stat-val" id="v-dist">—</div></div>
+        <div><div class="stat-lbl">Tahmini Süre</div><div class="stat-val" id="v-time">—</div></div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="pill-open">—</span>
+        <span class="pill" id="pill-km">—</span>
+        <span class="pill" id="pill-x2" style="display:none;font-weight:700">—</span>
+        <span class="pill" id="pill-min" style="display:none;color:#e6a800;border-color:#e6a80055">—</span>
+      </div>
+    </div>
+    <div class="price-big" id="price-wrap">
+      <div><span class="price-cur">₺</span><span class="price-num" id="v-price">0</span></div>
+      <div class="price-min-note" id="min-note">minimum ücret uygulandı</div>
+    </div>
+  </div>
+  <button id="reset-btn">↺ Yeni Güzergah</button>
+</div>
+
+<div id="settings-overlay">
+  <div id="settings-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">⚙️ Fiyat Ayarları</div>
+    <div class="sheet-section">
+      <div class="sheet-label">Minimum Ücret (İndi-Bindi)</div>
+      <div class="toggle-row">
+        <div>
+          <div class="field-name">Minimum ücret uygula</div>
+          <div class="field-sub">Hesaplanan ücret altında kalmaz</div>
+        </div>
+        <div class="toggle-switch" id="min-toggle"><div class="toggle-knob"></div></div>
+      </div>
+      <div class="field-row" id="min-price-row" style="opacity:.4;pointer-events:none">
+        <div><div class="field-name">Minimum tutar</div><div class="field-sub">İndi-bindi ücreti</div></div>
+        <div style="display:flex;align-items:center">
+          <input class="field-input" id="inp-min" type="number" inputmode="numeric" value="180" min="0" max="9999">
+          <span class="field-unit">₺</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="sheet-section">
+      <div class="sheet-label">☀️ Gündüz Tarifesi</div>
+      <div class="field-row">
+        <div><div class="field-name">Açılış ücreti</div><div class="field-sub">Taksi binince başlangıç</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-gunduz-open" type="number" value="34.5" min="0"><span class="field-unit">₺</span></div>
+      </div>
+      <div class="field-row">
+        <div><div class="field-name">Km başı ücret</div><div class="field-sub">Her kilometre için</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-gunduz-km" type="number" value="49.5" min="0" step="0.5"><span class="field-unit">₺</span></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="sheet-section">
+      <div class="sheet-label">🌙 Gece Tarifesi</div>
+      <div class="field-row">
+        <div><div class="field-name">Açılış ücreti</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-gece-open" type="number" value="34.5" min="0" style="color:#7c5cfc"><span class="field-unit">₺</span></div>
+      </div>
+      <div class="field-row">
+        <div><div class="field-name">Km başı ücret</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-gece-km" type="number" value="49.5" min="0" step="0.5" style="color:#7c5cfc"><span class="field-unit">₺</span></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="sheet-section">
+      <div class="sheet-label">✈️ Havalimanı Tarifesi</div>
+      <div class="field-row">
+        <div><div class="field-name">Açılış ücreti</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-hava-open" type="number" value="100" min="0" style="color:#059669"><span class="field-unit">₺</span></div>
+      </div>
+      <div class="field-row">
+        <div><div class="field-name">Km başı ücret</div></div>
+        <div style="display:flex;align-items:center"><input class="field-input" id="inp-hava-km" type="number" value="32" min="0" step="0.5" style="color:#059669"><span class="field-unit">₺</span></div>
+      </div>
+    </div>
+    <button class="sheet-save">✓ Kaydet</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // iOS Safari: empty touch listeners to enable click bubbling on dynamic elements
+  ['touchstart','touchend','touchcancel'].forEach(function(evt) {
+    document.addEventListener(evt, function(){}, {passive:true});
+  });
+
+  // Leaflet yüklenmedi mi?
+  if (typeof L === 'undefined') {
+    document.getElementById('leaflet-error').classList.add('show');
+    console.error('Leaflet kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
+    return;
+  }
+
+  // ============================================================
+  // 2026 GÜNCEL İZMİR TAKSİ TARİFELERİ
+  // ============================================================
+  // İzmir'de gece-gündüz farkı yoktur (tek tarife)
+  // Kaynak: seyahatdergisi.com, ntv.com.tr (Mart 2026)
+  const TARIFFS={
+    gunduz:{label:'GÜNDÜZ',opening:34.5,perKm:49.5,color:'#e6a800'},
+    gece:{label:'GECE',opening:34.5,perKm:49.5,color:'#7c5cfc'},
+    havalimani:{label:'HAVALİMANI',opening:100,perKm:32,color:'#059669'},
+  };
+  let tariff='gunduz',mode='search',step='A';
+  let ptA=null,ptB=null,animRAF=null;
+  let minPriceEnabled=false,minPrice=180;
+  let debounceT={},markerA=null,markerB=null,routeLine=null,accuracyCircle=null;
+  const IZMIR=[38.4192,27.1287];
+  let pendingA=null,pendingB=null;
+  let acCallbacks={};
+
+  // ============================================================
+  // GELİŞMİŞ KONUM PARSER - WhatsApp, Google Maps, geo: URI
+  // ============================================================
+
+  function debugLog(msg) {}
+
+  function parseURLParams(){
+    const p = new URLSearchParams(window.location.search);
+    const rawUrl = window.location.href;
+    debugLog('URL: ' + rawUrl.substring(0, 120));
+    debugLog('search: ' + window.location.search);
+
+    const sharedText = p.get('text') || '';
+    const sharedUrl = p.get('url') || '';
+    const sharedTitle = p.get('title') || '';
+
+    if (sharedText || sharedUrl) {
+      debugLog('ShareTarget text: ' + sharedText.substring(0, 60));
+      debugLog('ShareTarget url: ' + sharedUrl.substring(0, 60));
+      let coord = extractCoordsFromText(sharedUrl);
+      if (!coord && sharedText) coord = extractCoordsFromText(sharedText);
+      if (!coord) coord = extractCoordsFromText(sharedTitle);
+      if (coord) {
+        pendingA = coord;
+        debugLog('ShareTarget koordinat bulundu: ' + coord.lat + ',' + coord.lng);
+        return;
+      }
+    }
+
+    const q = p.get('q') || p.get('query') || '';
+    if (q) {
+      const qCoord = parseCoordString(q);
+      if (qCoord) {
+        pendingA = qCoord;
+        debugLog('Google Maps q= koordinat: ' + qCoord.lat + ',' + qCoord.lng);
+        return;
+      }
+    }
+
+    const sll = p.get('sll');
+    const dll = p.get('dll');
+    if (sll) {
+      const c = parseCoordString(sll);
+      if (c) { pendingA = c; debugLog('sll koordinat'); }
+    }
+    if (dll) {
+      const c = parseCoordString(dll);
+      if (c) { pendingB = c; debugLog('dll koordinat'); }
+    }
+    if (pendingA || pendingB) return;
+
+    const from = p.get('from');
+    const to = p.get('to');
+    if (from) {
+      const c = parseCoordString(from);
+      if (c) pendingA = c;
+    }
+    if (to) {
+      const c = parseCoordString(to);
+      if (c) pendingB = c;
+    }
+    if (pendingA || pendingB) return;
+
+    let la = parseFloat(p.get('lat') || 0);
+    let ln = parseFloat(p.get('lng') || p.get('lon') || 0);
+    if (la && ln) {
+      pendingA = {lat: la, lng: ln};
+      debugLog('lat/lng koordinat');
+      return;
+    }
+
+    const hash = window.location.hash;
+    if (hash) {
+      const hashCoord = extractCoordsFromText(hash);
+      if (hashCoord) {
+        pendingA = hashCoord;
+        debugLog('hash koordinat');
+        return;
+      }
+    }
+
+    const fullCoord = extractCoordsFromText(rawUrl);
+    if (fullCoord) {
+      pendingA = fullCoord;
+      debugLog('URL scan koordinat');
+    }
+  }
+
+  function parseCoordString(str) {
+    if (!str) return null;
+    const parts = str.split(',').map(s => parseFloat(s.trim()));
+    if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+      const lat = parts[0], lng = parts[1];
+      if (lat > 35 && lat < 43 && lng > 25 && lng < 45) {
+        return {lat, lng};
+      }
+    }
+    return null;
+  }
+
+  function extractCoordsFromText(text){
+    if (!text) return null;
+    const s = String(text);
+    debugLog('Parsing: ' + s.substring(0, 80));
+
+    const patterns = [
+      /[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/i,
+      /geo:(-?\d+\.\d+),(-?\d+\.\d+)/i,
+      /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+      /[?&]ll=(-?\d+\.\d+),(-?\d+\.\d+)/i,
+      /[?&]sll=(-?\d+\.\d+),(-?\d+\.\d+)/i,
+      /[?&]dll=(-?\d+\.\d+),(-?\d+\.\d+)/i,
+      /(-?\d+\.\d{4,})[\s,]+(-?\d+\.\d{4,})/,
+      /(-?\d+\.\d+)[°\s]*[NnSs][\s,]*(-?\d+\.\d+)[°\s]*[EeWw]/,
+    ];
+
+    for (const re of patterns) {
+      const m = s.match(re);
+      if (m) {
+        const lat = parseFloat(m[1]);
+        const lng = parseFloat(m[2]);
+        if (lat > 35 && lat < 43 && lng > 25 && lng < 45) {
+          debugLog('Pattern match: ' + re.toString().substring(0, 30) + ' → ' + lat + ',' + lng);
+          return {lat, lng};
+        }
+      }
+    }
+    return null;
+  }
+
+  // ============================================================
+  // MAP INIT
+  // ============================================================
+
+  const map=L.map('map',{center:IZMIR,zoom:13,zoomControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'&copy; <a href="https://openstreetmap.org">OSM</a>',
+    maxZoom:19,
+    subdomains:['a','b','c']
+  }).addTo(map);
+
+  const mkIcon=(lbl,bg,border)=>L.divIcon({
+    html:'<div style="width:28px;height:28px;background:'+bg+';border:3px solid '+border+';border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:'+(border==='#fff'?'#fff':'#000')+';font-family:monospace;box-shadow:0 2px 6px rgba(0,0,0,.3)">'+lbl+'</div>',
+    className:'',iconSize:[28,28],iconAnchor:[14,14]
+  });
+  const iconA=mkIcon('A','#FFD000','#000');
+  const iconB=mkIcon('B','#ff3b30','#fff');
+
+  window.addEventListener('resize', () => {
+    setTimeout(() => map.invalidateSize(), 100);
+  });
+
+  // ============================================================
+  // PENDING COORDS İŞLEME
+  // ============================================================
+
+  setTimeout(()=>{
+    parseURLParams();
+
+    if (pendingA) {
+      debugLog('pendingA işleniyor: ' + pendingA.lat + ',' + pendingA.lng);
+      reverseGeocode(pendingA.lat, pendingA.lng).then(label => {
+        document.getElementById('inp-a').value = label;
+        setPoint('a', pendingA.lat, pendingA.lng, label);
+        if (!pendingB) showToast('📍 Konum yüklendi: ' + label.substring(0, 30));
+      });
+    }
+
+    if (pendingB) {
+      debugLog('pendingB işleniyor: ' + pendingB.lat + ',' + pendingB.lng);
+      reverseGeocode(pendingB.lat, pendingB.lng).then(label => {
+        document.getElementById('inp-b').value = label;
+        setPoint('b', pendingB.lat, pendingB.lng, label);
+        showToast('📍 A→B güzergahı yüklendi');
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data && event.data.action === 'shared-location') {
+          const coord = event.data.coord;
+          if (coord) {
+            pendingA = coord;
+            reverseGeocode(coord.lat, coord.lng).then(label => {
+              document.getElementById('inp-a').value = label;
+              setPoint('a', coord.lat, coord.lng, label);
+              showToast('📍 Paylaşılan konum yüklendi');
+            });
+          }
+        }
+      });
+    }
+  }, 800);
+
+  async function reverseGeocode(lat,lng){
+    try{
+      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=tr`,
+        {headers:{'Accept-Language':'tr'}});
+      if(r.ok){
+        const d=await r.json();
+        const a=d.address||{};
+        const road=a.road||a.pedestrian||'';
+        const num=a.house_number?(' No:'+a.house_number):'';
+        const dist=a.suburb||a.neighbourhood||a.city_district||'';
+        return [road+num,dist].filter(Boolean).join(', ')||d.display_name.split(',').slice(0,2).join(', ');
+      }
+    }catch(e){ debugLog('reverseGeocode hata: ' + e.message); }
+    return lat.toFixed(5)+', '+lng.toFixed(5);
+  }
+
+  function showToast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+    t.textContent=msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3000);
+  }
+
+  function onSearch(id){
+    const val=document.getElementById('inp-'+id).value.trim();
+    clearTimeout(debounceT[id]);
+    const ac=document.getElementById('ac-'+id);
+    if(val.length<2){ac.classList.remove('show');return;}
+    ac.innerHTML='<div class="ac-info">Aranıyor…</div>';
+    ac.classList.add('show');
+    debounceT[id]=setTimeout(()=>doSearch(id,val),400);
+  }
+
+  function normalizeAddress(val){
+    let s=val.trim();
+    s=s.replace(/\w+\s+mahallesi/gi,'').replace(/\w+\s+mah\.?/gi,'').trim();
+    s=s.replace(/(no|numara)[:\s\.]*(\d+)/gi,'No:$2');
+    s=s.replace(/(\d+)\s+(sokak|sk|cadde|caddesi|cad|cd|bulvar|bulvarı|bul)/gi,(m,num,tip)=>{
+      const map={sokak:'Sokak',sk:'Sokak',cadde:'Caddesi',caddesi:'Caddesi',cad:'Caddesi',cd:'Caddesi',bulvar:'Bulvarı',bulvarı:'Bulvarı',bul:'Bulvarı'};
+      return num+'. '+(map[tip.toLowerCase()]||tip);
+    });
+    return s.replace(/\s{2,}/g,' ').trim();
+  }
+
+  function parseAddressParts(val){
+    const parts={street:null,number:null,district:null,raw:val};
+    const numM=val.match(/(\d+)\.\s*(sokak|sk|cadde|caddesi|bulvar)/i);
+    if(numM) parts.street=numM[0].replace(/\s+/g,' ');
+    const noM=val.match(/(?:no|numara)[:\s\.]*(\d+)/i);
+    if(noM) parts.number=noM[1];
+    const districts=['karabağlar','buca','bornova','karşıyaka','konak','çiğli','bayraklı','gaziemir','balçova','narlıdere','güzelbahçe','menemen','torbalı','kemalpaşa','urla','çeşme','foça','bergama','ödemiş','tire','aliağa','dikili','menderes','kiraz','beydağ','bayındır','selçuk','seferihisar'];
+    const lv=val.toLowerCase();
+    for(const d of districts){if(lv.includes(d)){parts.district=d;break;}}
+    return parts;
+  }
+
+  async function doSearch(id,val){
+    const ac=document.getElementById('ac-'+id);
+    try{
+      let results=[];
+      const norm=normalizeAddress(val);
+      const parts=parseAddressParts(val);
+
+      if(parts.street){
+        const streetQ=parts.street+(parts.number?(' No:'+parts.number):'');
+        const districtQ=parts.district?(' '+parts.district):'';
+        const q1=streetQ+districtQ+' İzmir';
+        try{
+          const url='https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q1)+'&format=json&limit=6&addressdetails=1&countrycodes=tr&accept-language=tr&viewbox=26.3,39.1,28.2,37.8&bounded=1';
+          const r=await fetch(url);
+          if(r.ok) results=mapNominatim(await r.json());
+        }catch(e){}
+      }
+
+      if(!results.length){
+        try{
+          const url='https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(norm+' İzmir')+'&format=json&limit=8&addressdetails=1&countrycodes=tr&accept-language=tr&viewbox=26.3,39.1,28.2,37.8&bounded=1';
+          const r=await fetch(url);
+          if(r.ok) results=mapNominatim(await r.json());
+        }catch(e){}
+      }
+
+      if(!results.length && norm!==val.trim()){
+        try{
+          const url='https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(val+' İzmir')+'&format=json&limit=8&addressdetails=1&countrycodes=tr&accept-language=tr&viewbox=26.3,39.1,28.2,37.8&bounded=1';
+          const r=await fetch(url);
+          if(r.ok) results=mapNominatim(await r.json());
+        }catch(e){}
+      }
+
+      if(!results.length){
+        try{
+          const q=norm+' Izmir';
+          const r=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=7&lang=tr&bbox=26.3,37.8,28.2,39.1');
+          if(r.ok){
+            const j=await r.json();
+            results=(j.features||[]).map(f=>{
+              const p=f.properties;
+              const road=p.street||p.name||'';
+              const num=p.housenumber?(' No:'+p.housenumber):'';
+              const district=p.district||p.suburb||p.county||'';
+              const city=p.city||'İzmir';
+              const main=road+num;
+              const sub=[district,city].filter(Boolean).join(', ');
+              return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:main+(sub?', '+sub:'')};
+            }).filter(x=>x.lat&&x.lon&&x.display_name.trim());
+          }
+        }catch(e){}
+      }
+
+      renderAC(id,results);
+      initACDelegation();
+    }catch(e){
+      ac.innerHTML='<div class="ac-info">⚠️ Bağlantı hatası</div>';
+    }
+  }
+
+  function mapNominatim(j){
+    return (j||[]).filter(x=>x.lat&&x.lon).map(x=>{
+      const a=x.address||{};
+      const road=a.road||a.pedestrian||a.footway||'';
+      const num=a.house_number?(' No:'+a.house_number):'';
+      const district=a.suburb||a.neighbourhood||a.quarter||a.city_district||a.county||'';
+      const city=a.city||a.town||a.village||'İzmir';
+      const main=road?(road+num):(x.display_name.split(',')[0]);
+      const sub=[district,city].filter(Boolean).join(', ');
+      return{lat:x.lat,lon:x.lon,display_name:main+(sub?', '+sub:'')};
+    });
+  }
+
+  // GÜVENLİ AUTOCOMPLETE RENDER - Event delegation ile
+  function renderAC(id,data){
+    const ac=document.getElementById('ac-'+id);
+    if(!data||!data.length){ac.innerHTML='<div class="ac-info">Sonuç bulunamadı</div>';return;}
+
+    // Önceki callback'leri temizle
+    Object.keys(acCallbacks).forEach(k => {
+      if (k.startsWith(id + '_')) delete acCallbacks[k];
+    });
+
+    const icon=id==='a'?'🟡':'🔴';
+    let html = '';
+
+    data.forEach((r, idx) => {
+      const full=(r.display_name||'').split(',');
+      const main=full.slice(0,2).join(', ').trim();
+      const sub=full.slice(2,5).join(', ').trim();
+      const lat=parseFloat(r.lat||r.latitude||0);
+      const lon=parseFloat(r.lon||r.longitude||0);
+      if(!lat||!lon) return;
+
+      const key = id + '_' + idx;
+      acCallbacks[key] = () => pickResult(id, lat, lon, main);
+
+      html += '<div class="ac-item" data-ackey="' + esc(key) + '">' +
+        '<span style="font-size:14px;flex-shrink:0">' + icon + '</span>' +
+        '<div><div class="ac-main">' + esc(main||'Konum') + '</div>' + 
+        (sub?'<div class="ac-sub">' + esc(sub) + '</div>':'') + '</div></div>';
+    });
+
+    ac.innerHTML = html || '<div class="ac-info">Sonuç bulunamadı</div>';
+  }
+
+  // Tek seferlik document-level delegation — cloneNode kullanmıyoruz
+  function initACDelegation() {
+    function handleACEvent(e) {
+      const item = e.target.closest('.ac-item');
+      if (!item) return;
+      const key = item.dataset.ackey;
+      if (key && acCallbacks[key]) {
+        e.preventDefault();
+        e.stopPropagation();
+        acCallbacks[key]();
+      }
+    }
+    document.addEventListener('click', handleACEvent);
+    document.addEventListener('touchend', handleACEvent, {passive: false});
+  }
+  initACDelegation();
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function onFocus(id){
+    const v=document.getElementById('inp-'+id).value.trim();
+    if(v.length>=2) document.getElementById('ac-'+id).classList.add('show');
+  }
+
+  function onBlur(id){
+    setTimeout(()=>document.getElementById('ac-'+id).classList.remove('show'),350);
+  }
+
+  function pickResult(id,lat,lng,label){
+    document.getElementById('inp-'+id).value=label;
+    document.getElementById('ac-'+id).classList.remove('show');
+    setPoint(id,lat,lng,label);
+  }
+
+  function useMyLocation(){
+    if(!navigator.geolocation){showToast('⚠️ Tarayıcınız konum desteklemiyor');return;}
+    const btn=document.getElementById('btn-gps');
+    btn.classList.add('loading');
+    btn.textContent='🎯 Konum alınıyor';
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos)=>{
+        const lat=pos.coords.latitude, lng=pos.coords.longitude;
+        btn.classList.remove('loading');
+        btn.textContent='🎯 Konumum';
+        const id=(!ptA)?'a':(!ptB?'b':'a');
+        const label=await reverseGeocode(lat,lng);
+        document.getElementById('inp-'+id).value=label;
+        setPoint(id,lat,lng,label);
+        if(mode!=='search') setMode('search');
+        showToast('📍 Konumunuz '+(id==='a'?'A kalkış':'B varış')+' olarak ayarlandı');
+        if(pos.coords.accuracy<500){
+          if(accuracyCircle) map.removeLayer(accuracyCircle);
+          accuracyCircle=L.circle([lat,lng],{radius:pos.coords.accuracy,color:'#e6a800',fillColor:'#e6a800',fillOpacity:.08,weight:1.5}).addTo(map);
+        }
+      },
+      (err)=>{
+        btn.classList.remove('loading');
+        btn.textContent='🎯 Konumum';
+        const msgs={1:'Konum izni verilmedi',2:'Konum alınamadı',3:'Konum zaman aşımına uğradı'};
+        showToast('⚠️ '+(msgs[err.code]||'Konum hatası'));
+      },
+      {enableHighAccuracy:true,timeout:10000,maximumAge:30000}
+    );
+  }
+
+  function setMode(m){
+    mode=m;
+    document.getElementById('btn-search').classList.toggle('active',m==='search');
+    document.getElementById('btn-map').classList.toggle('active',m==='map');
+    document.getElementById('search-panel').classList.toggle('show',m==='search');
+    document.getElementById('map-hint').classList.toggle('show',m==='map');
+    const nd=step!=='done';
+    document.getElementById('crosshair').classList.toggle('show',m==='map'&&nd);
+    document.getElementById('pan-hint').classList.toggle('show',m==='map'&&nd);
+    document.getElementById('confirm-btn').classList.toggle('show',m==='map'&&nd);
+    setTimeout(()=>map.invalidateSize(),100);
+    updateHint();
+  }
+
+  function updateHint(){
+    const el=document.getElementById('hint-text');
+    if(!ptA) el.innerHTML='🟡 <strong>A kalkış</strong> için haritayı kaydır → Onayla';
+    else if(!ptB) el.innerHTML='🔴 <strong>B varış</strong> için haritayı kaydır → Onayla';
+    else el.innerHTML='✅ Güzergah hesaplandı!';
+  }
+
+  function confirmCenter(){
+    const c=map.getCenter();
+    const lat=c.lat,lng=c.lng;
+    const id=step==='A'?'a':'b';
+    fetch('https://nominatim.openstreetmap.org/reverse?lat='+lat+'&lon='+lng+'&format=json&accept-language=tr',
+      {headers:{'Accept-Language':'tr'}})
+    .then(r=>r.json()).then(d=>{
+      const parts=(d.display_name||lat.toFixed(4)+','+lng.toFixed(4)).split(',');
+      const label=parts.slice(0,3).join(', ').trim();
+      document.getElementById('inp-'+id).value=label;
+      setPoint(id,lat,lng,label);
+    }).catch(()=>setPoint(id,lat,lng,lat.toFixed(4)+', '+lng.toFixed(4)));
+  }
+
+  function setPoint(id,lat,lng,label){
+    const pt={lat,lng,label};
+    if(id==='a'){
+      ptA=pt;
+      if(markerA){map.removeLayer(markerA);markerA=null;}
+      markerA=L.marker([lat,lng],{icon:iconA}).addTo(map);
+      if(mode==='map') step='B';
+    }else{
+      ptB=pt;
+      if(markerB){map.removeLayer(markerB);markerB=null;}
+      markerB=L.marker([lat,lng],{icon:iconB}).addTo(map);
+      if(mode==='map') step='done';
+    }
+    map.setView([lat,lng],15);
+    if(mode==='map'){
+      const nd=step!=='done';
+      document.getElementById('crosshair').classList.toggle('show',nd);
+      document.getElementById('pan-hint').classList.toggle('show',nd);
+      document.getElementById('confirm-btn').classList.toggle('show',nd);
+      if(nd) document.getElementById('confirm-btn').textContent=step==='B'?'✓ VARIŞ ONAYLA':'✓ ONAYLA';
+    }
+    updateHint();
+    if(ptA&&ptB) calcRoute();
+  }
+
+  async function calcRoute(){
+    if(!ptA||!ptB) return;
+    document.getElementById('result').classList.remove('show');
+    let distKm,timeSec;
+    try{
+      const r=await fetch('https://router.project-osrm.org/route/v1/car/'+ptA.lng+','+ptA.lat+';'+ptB.lng+','+ptB.lat+'?overview=full&geometries=geojson');
+      const d=await r.json();
+      if(d.code==='Ok'){
+        distKm=d.routes[0].distance/1000;
+        timeSec=d.routes[0].duration;
+        if(routeLine){map.removeLayer(routeLine);routeLine=null;}
+        routeLine=L.geoJSON(d.routes[0].geometry,{style:{color:'#e6a800',weight:5,opacity:.85}}).addTo(map);
+        map.fitBounds(L.latLngBounds([[ptA.lat,ptA.lng],[ptB.lat,ptB.lng]]),{padding:[40,40]});
+      }else throw 0;
+    }catch(e){
+      distKm=haversine(ptA,ptB)*1.35;
+      timeSec=distKm/30*3600;
+    }
+    showResult(distKm,timeSec);
+  }
+
+  function showResult(distKm,timeSec){
+    const t=TARIFFS[tariff];
+    const mins=Math.round(timeSec/60);
+    const THRESHOLD=40;
+    let rawPrice=distKm<=THRESHOLD
+      ?t.opening+Math.max(0,(distKm-1)*t.perKm)
+      :t.opening+(THRESHOLD-1)*t.perKm+(distKm-THRESHOLD)*t.perKm*2;
+    rawPrice=Math.max(t.opening,rawPrice);
+    let finalPrice=rawPrice,minApplied=false;
+    if(minPriceEnabled&&rawPrice<minPrice){finalPrice=minPrice;minApplied=true;}
+
+    document.getElementById('v-dist').textContent=distKm.toFixed(1)+' km';
+    document.getElementById('v-time').textContent=mins+' dk';
+    document.getElementById('pill-open').textContent='₺'+t.opening+' açılış';
+    document.getElementById('pill-km').textContent='₺'+t.perKm+'/km';
+    document.getElementById('pill-km').style.color=t.color;
+    document.getElementById('pill-km').style.borderColor=t.color+'55';
+    document.getElementById('price-wrap').style.color=t.color;
+    const px2=document.getElementById('pill-x2');
+    if(distKm>THRESHOLD){px2.style.display='inline-flex';px2.textContent='40km+ x2 (₺'+(t.perKm*2).toFixed(1)+'/km)';px2.style.color=t.color;px2.style.borderColor=t.color+'55';}
+    else px2.style.display='none';
+    const mn=document.getElementById('min-note'),pm=document.getElementById('pill-min');
+    if(minApplied){mn.style.display='block';pm.style.display='inline-flex';pm.textContent='min ₺'+minPrice;pm.style.color=t.color;pm.style.borderColor=t.color+'55';}
+    else{mn.style.display='none';pm.style.display='none';}
+    animateTo(Math.round(finalPrice));
+    document.getElementById('result').classList.add('show');
+  }
+
+  function animateTo(target){
+    cancelAnimationFrame(animRAF);
+    const el=document.getElementById('v-price');
+    const start=parseInt(el.textContent.replace(/[^\d]/g,''))||0;
+    const t0=performance.now();
+    (function tick(now){
+      const p=Math.min((now-t0)/600,1),e=1-Math.pow(1-p,3);
+      el.textContent=Math.round(start+(target-start)*e).toLocaleString('tr-TR');
+      if(p<1) animRAF=requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  function haversine(a,b){
+    const R=6371,r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r;
+    const x=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+    return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+  }
+
+  function setTariff(btn){
+    document.querySelectorAll('.tbtn').forEach(b=>{b.classList.remove('active');b.style.background='';b.style.color='';});
+    btn.classList.add('active');tariff=btn.dataset.t;
+    const t=TARIFFS[tariff];
+    btn.style.background=t.color;btn.style.color=tariff==='gece'?'#fff':'#000';
+    document.getElementById('badge').style.background=t.color;
+    document.getElementById('badge').style.color=tariff==='gece'?'#fff':'#000';
+    document.getElementById('badge').textContent=t.label;
+    if(ptA&&ptB) calcRoute();
+  }
+
+  function openSettings(){
+    document.getElementById('inp-gunduz-open').value=TARIFFS.gunduz.opening;
+    document.getElementById('inp-gunduz-km').value=TARIFFS.gunduz.perKm;
+    document.getElementById('inp-gece-open').value=TARIFFS.gece.opening;
+    document.getElementById('inp-gece-km').value=TARIFFS.gece.perKm;
+    document.getElementById('inp-hava-open').value=TARIFFS.havalimani.opening;
+    document.getElementById('inp-hava-km').value=TARIFFS.havalimani.perKm;
+    document.getElementById('inp-min').value=minPrice;
+    document.getElementById('min-toggle').classList.toggle('on',minPriceEnabled);
+    document.getElementById('min-price-row').style.opacity=minPriceEnabled?'1':'.4';
+    document.getElementById('min-price-row').style.pointerEvents=minPriceEnabled?'auto':'none';
+    document.getElementById('settings-overlay').classList.add('show');
+  }
+
+  function overlayClick(e){if(e.target===document.getElementById('settings-overlay'))document.getElementById('settings-overlay').classList.remove('show');}
+
+  function toggleMin(){
+    minPriceEnabled=!minPriceEnabled;
+    document.getElementById('min-toggle').classList.toggle('on',minPriceEnabled);
+    document.getElementById('min-price-row').style.opacity=minPriceEnabled?'1':'.4';
+    document.getElementById('min-price-row').style.pointerEvents=minPriceEnabled?'auto':'none';
+  }
+
+  function saveSettings(){
+    TARIFFS.gunduz.opening=parseFloat(document.getElementById('inp-gunduz-open').value)||34.5;
+    TARIFFS.gunduz.perKm=parseFloat(document.getElementById('inp-gunduz-km').value)||49.5;
+    TARIFFS.gece.opening=parseFloat(document.getElementById('inp-gece-open').value)||34.5;
+    TARIFFS.gece.perKm=parseFloat(document.getElementById('inp-gece-km').value)||49.5;
+    TARIFFS.havalimani.opening=parseFloat(document.getElementById('inp-hava-open').value)||100;
+    TARIFFS.havalimani.perKm=parseFloat(document.getElementById('inp-hava-km').value)||32;
+    minPrice=parseFloat(document.getElementById('inp-min').value)||180;
+    document.getElementById('sub-gunduz').textContent='₺'+TARIFFS.gunduz.opening+' açılış';
+    document.getElementById('sub-gece').textContent='₺'+TARIFFS.gece.opening+' açılış';
+    document.getElementById('sub-havalimani').textContent='₺'+TARIFFS.havalimani.opening+' açılış';
+    document.getElementById('settings-overlay').classList.remove('show');
+    if(ptA&&ptB) calcRoute();
+  }
+
+  function resetAll(){
+    ptA=null;ptB=null;step='A';
+    document.getElementById('inp-a').value='';document.getElementById('inp-b').value='';
+    document.getElementById('result').classList.remove('show');
+    document.getElementById('v-price').textContent='0';
+    document.getElementById('min-note').style.display='none';
+    document.getElementById('pill-min').style.display='none';
+    if(markerA){map.removeLayer(markerA);markerA=null;}
+    if(markerB){map.removeLayer(markerB);markerB=null;}
+    if(routeLine){map.removeLayer(routeLine);routeLine=null;}
+    if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null;}
+    map.setView(IZMIR,13);
+    if(mode==='map'){
+      document.getElementById('crosshair').classList.add('show');
+      document.getElementById('pan-hint').classList.add('show');
+      document.getElementById('confirm-btn').classList.add('show');
+      document.getElementById('confirm-btn').textContent='✓ ONAYLA';
+    }
+    updateHint();
+  }
+
+
+
+
+  // ============================================================
+  // BUTON EVENT LISTENER BAĞLAMALARI (onclick yerine)
+  // ============================================================
+  document.getElementById('settings-btn').addEventListener('click', openSettings);
+  document.getElementById('settings-btn').addEventListener('touchend', function(e){ e.preventDefault(); openSettings(); });
+
+  document.querySelectorAll('.tbtn').forEach(function(btn) {
+    btn.addEventListener('click', function(){ setTariff(this); });
+    btn.addEventListener('touchend', function(e){ e.preventDefault(); setTariff(this); });
+  });
+
+  document.getElementById('btn-search').addEventListener('click', function(){ setMode('search'); });
+  document.getElementById('btn-search').addEventListener('touchend', function(e){ e.preventDefault(); setMode('search'); });
+
+  document.getElementById('btn-map').addEventListener('click', function(){ setMode('map'); });
+  document.getElementById('btn-map').addEventListener('touchend', function(e){ e.preventDefault(); setMode('map'); });
+
+  document.getElementById('btn-gps').addEventListener('click', useMyLocation);
+  document.getElementById('btn-gps').addEventListener('touchend', function(e){ e.preventDefault(); useMyLocation(); });
+
+  document.getElementById('confirm-btn').addEventListener('click', confirmCenter);
+  document.getElementById('confirm-btn').addEventListener('touchend', function(e){ e.preventDefault(); confirmCenter(); });
+
+  document.getElementById('reset-btn').addEventListener('click', resetAll);
+  document.getElementById('reset-btn').addEventListener('touchend', function(e){ e.preventDefault(); resetAll(); });
+
+  document.getElementById('settings-overlay').addEventListener('click', overlayClick);
+
+  document.getElementById('min-toggle').addEventListener('click', toggleMin);
+  document.getElementById('min-toggle').addEventListener('touchend', function(e){ e.preventDefault(); toggleMin(); });
+
+  document.querySelector('.sheet-save').addEventListener('click', saveSettings);
+  document.querySelector('.sheet-save').addEventListener('touchend', function(e){ e.preventDefault(); saveSettings(); });
+
+  // Harita hazır olduğunda butonları aktif et
+  setTimeout(() => {
+    map.invalidateSize();
+  }, 100);
+
+}); // DOMContentLoaded end
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body>
+</html>
